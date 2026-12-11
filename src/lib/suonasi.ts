@@ -136,15 +136,17 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   }
 
   const plays = catalog.flatMap((chart) => {
-    const constant = Number(chart.difficulty);
-    if (!Number.isFinite(constant) || constant <= 0) return [];
-    const online = /^\d+$/.test(chart.id) ? recordsByChart.get(chart.id) : undefined;
-    const manual = manualByChart.get(chart.id);
+    const rawConstant = Number(chart.difficulty);
+    if (!Number.isFinite(rawConstant) || rawConstant <= 0) return [];
+    const constant = Math.round(rawConstant * 100) / 100;
+    const isOnlineChart = /^[1-9]\d{0,9}$/.test(chart.id);
+    const online = isOnlineChart ? recordsByChart.get(chart.id) : undefined;
+    const manual = isOnlineChart ? undefined : manualByChart.get(chart.id);
     const score = online?.score ?? manual?.score;
     const accuracy = online ? phiraAccPercent(online.accuracy) : manual?.accuracy;
     if (score == null || accuracy == null) return [];
     const rating = accuracy >= 100 ? constant : accuracy < 70 ? 0 : ((accuracy - 55) / 45) ** 2 * constant;
-    return [{ chartId: chart.id, chartName: chart.name || `Chart ${chart.id}`, constant, score, accuracy, rating, isPhi: accuracy >= 100 || score >= 1_000_000 }];
+    return [{ chartId: chart.id, chartName: chart.name || \`Chart \${chart.id}\`, constant, score, accuracy, rating, isPhi: accuracy >= 100 || score >= 1_000_000 }];
   }).sort((a, b) => b.rating - a.rating || b.accuracy - a.accuracy || b.score - a.score || a.chartId.localeCompare(b.chartId));
 
   const phi = plays.filter((p) => p.isPhi).slice(0, 3);
@@ -156,6 +158,6 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   return {
     revision, version, totalCharts: Number(catalog.length), scannedCharts: catalog.length,
     communityRks, p3, b27, playsCount: plays.length,
-    offlineManualCount: plays.filter((p) => !/^[1-9]\\d{0,9}$/.test(p.chartId) && manualByChart.has(p.chartId)).length
+    offlineManualCount: plays.filter((p) => !/^[1-9]\d{0,9}$/.test(p.chartId) && manualByChart.has(p.chartId)).length
   };
 }
