@@ -1,4 +1,8 @@
-function phiraAccPercent(value: number): number {\n  if (!Number.isFinite(value)) return 0;\n  const percent = value <= 1.0001 ? value * 100 : value;\n  return Math.max(0, Math.min(100, percent));\n}
+function phiraAccPercent(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const percent = value <= 1.0001 ? value * 100 : value;
+  return Math.max(0, Math.min(100, percent));
+}
 
 const API = (process.env.SUONASI_API_URL?.trim() || "https://suonasios-api.07210700.xyz").replace(/\/+$/, "");
 const BOT_ID = process.env.SUONASI_BOT_ID?.trim() || "";
