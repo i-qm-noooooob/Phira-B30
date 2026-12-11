@@ -16,8 +16,8 @@ type Catalog = { revision?: number; version?: string; total?: number; items?: Ca
 
 let tokenCache: { token: string; expires: number } | null = null;
 let tokenFlight: Promise<string> | null = null;
-let catalogCache: { charts: CatalogChart[]; revision: number; version: string; expiresAt: number } | null = null;
-let catalogFlight: Promise<{ charts: CatalogChart[]; revision: number; version: string }> | null = null;
+let catalogCache: { charts: CatalogChart[]; revision: number; version: string; total: number; expiresAt: number } | null = null;
+let catalogFlight: Promise<{ charts: CatalogChart[]; revision: number; version: string; total: number }> | null = null;
 
 async function getToken(): Promise<string> {
   if (!BOT_ID || !BOT_SECRET) throw new Error("Suonasi chưa được cấu hình BOT_ID/BOT_SECRET.");
@@ -78,8 +78,9 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   let catalog: CatalogChart[];
   let revision: number;
   let version: string;
+  let catalogTotal: number;
   if (catalogCache && catalogCache.expiresAt > Date.now()) {
-    ({ charts: catalog, revision, version } = catalogCache);
+    ({ charts: catalog, revision, version, total: catalogTotal } = catalogCache);
   } else {
     if (!catalogFlight) {
       catalogFlight = (async () => {
@@ -87,23 +88,27 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
         let cursor: string | null = null;
         let nextRevision = 0;
         let nextVersion = "";
+        let nextTotal = 0;
         for (let page = 0; page < 40; page++) {
           const params = new URLSearchParams({ limit: "200" });
           if (cursor) params.set("cursor", cursor);
           const result = await getJson<Catalog>(`/api/bot/v1/charts?${params}`);
           nextRevision = Number(result.revision ?? nextRevision);
           nextVersion = String(result.version ?? nextVersion);
+          nextTotal = Number(result.total ?? nextTotal);
           charts.push(...(result.items ?? []));
           cursor = result.next_cursor || null;
           if (!cursor) break;
         }
-        if (!charts.length) throw new Error("Suonasi chưa trả về danh mục chart.");
-        return { charts, revision: nextRevision, version: nextVersion };
+        if (cursor) throw new Error("Danh mục Suonasi vượt quá giới hạn phân trang.");
+        const uniqueCharts = [...new Map(charts.filter((chart) => chart.id?.trim()).map((chart) => [chart.id, chart])).values()];
+        if (!uniqueCharts.length) throw new Error("Suonasi chưa trả về danh mục chart.");
+        return { charts: uniqueCharts, revision: nextRevision, version: nextVersion, total: nextTotal || uniqueCharts.length };
       })().finally(() => { catalogFlight = null; });
     }
     const loaded = await catalogFlight;
     catalogCache = { ...loaded, expiresAt: Date.now() + 15 * 60_000 };
-    ({ charts: catalog, revision, version } = loaded);
+    ({ charts: catalog, revision, version, total: catalogTotal } = loaded);
   }
 
   const history = await getJson<{ records?: ScoreRecord[] }>(`/api/bot/v1/rks/players/${playerId}/score-history/export`);
@@ -156,7 +161,7 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   const b27 = best.map(toSlot);
   const communityRks = ([...p3.filter((p): p is NonNullable<typeof p> => p !== null), ...b27].reduce((sum, p) => sum + p.rating, 0)) / 30;
   return {
-    revision, version, totalCharts: Number(catalog.length), scannedCharts: catalog.length,
+    revision, version, totalCharts: catalogTotal, scannedCharts: catalog.length,
     communityRks, p3, b27, playsCount: plays.length,
     offlineManualCount: plays.filter((p) => !/^[1-9]\d{0,9}$/.test(p.chartId) && manualByChart.has(p.chartId)).length
   };
