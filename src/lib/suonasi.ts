@@ -11,7 +11,7 @@ type PhiraRecord = { id: number; chart: number; score: number; accuracy: number;
 type Catalog = { revision?: number; version?: string; total?: number; items?: CatalogChart[]; next_cursor?: string | null };
 
 let tokenCache: { token: string; expires: number } | null = null;
-let tokenFlight: Promise<string> | null = null;
+let tokenFlight: Promise<string> | null = null;\nlet catalogCache: { charts: CatalogChart[]; revision: number; version: string; expiresAt: number } | null = null;
 
 async function getToken(): Promise<string> {
   if (!BOT_ID || !BOT_SECRET) throw new Error("Suonasi chưa được cấu hình BOT_ID/BOT_SECRET.");
