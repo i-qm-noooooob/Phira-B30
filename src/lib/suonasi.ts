@@ -146,7 +146,7 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
     const accuracy = online ? phiraAccPercent(online.accuracy) : manual?.accuracy;
     if (score == null || accuracy == null) return [];
     const rating = accuracy >= 100 ? constant : accuracy < 70 ? 0 : ((accuracy - 55) / 45) ** 2 * constant;
-    return [{ chartId: chart.id, chartName: chart.name || \`Chart \${chart.id}\`, constant, score, accuracy, rating, isPhi: accuracy >= 100 || score >= 1_000_000 }];
+    return [{ chartId: chart.id, chartName: chart.name || `Chart \${chart.id}`, constant, score, accuracy, rating, isPhi: accuracy >= 100 || score >= 1_000_000 }];
   }).sort((a, b) => b.rating - a.rating || b.accuracy - a.accuracy || b.score - a.score || a.chartId.localeCompare(b.chartId));
 
   const phi = plays.filter((p) => p.isPhi).slice(0, 3);
