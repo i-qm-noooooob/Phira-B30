@@ -101,6 +101,7 @@ export default function Home() {
           </div>
           <div className="sync-meta">
             <span>{community.playsCount} lượt chơi được tính</span>
+            <span>{community.offlineManualCount} điểm offline nhập thủ công</span>
             <span>{community.totalCharts.toLocaleString("vi-VN")} charts trong catalog</span>
             <span>Catalog v{community.version || community.revision}</span>
           </div>
