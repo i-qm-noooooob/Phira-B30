@@ -91,7 +91,9 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   const records: PhiraRecord[] = [];
   for (let i = 0; i < ids.length; i += 100) {
     const batch = ids.slice(i, i + 100);
-    const found = await getJson<PhiraRecord[]>(`/record/multi-get?ids=${batch.join(",")}`);
+    const response = await fetch(`https://phira.moe/record/multi-get?ids=${batch.join(",")}`, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) throw new Error(`Phira records API HTTP ${response.status}`);
+    const found = await response.json() as PhiraRecord[];
     records.push(...found);
   }
   const recordsByChart = new Map<string, PhiraRecord>();
