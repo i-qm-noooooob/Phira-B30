@@ -126,8 +126,14 @@ export async function fetchCommunityB30(playerId: number): Promise<CommunityResu
   for (const record of records) {
     const key = String(record.chart);
     const old = recordsByChart.get(key);
-    if (!old || phiraAccPercent(record.accuracy) > phiraAccPercent(old.accuracy) ||
-      (phiraAccPercent(record.accuracy) === phiraAccPercent(old.accuracy) && record.score > old.score)) {
+    const recordAcc = phiraAccPercent(record.accuracy);
+    const oldAcc = old ? phiraAccPercent(old.accuracy) : -1;
+    const recordFc = Boolean(record.fullCombo ?? record.full_combo);
+    const oldFc = Boolean(old?.fullCombo ?? old?.full_combo);
+    if (!old || recordAcc > oldAcc ||
+      (recordAcc === oldAcc && record.score > old.score) ||
+      (recordAcc === oldAcc && record.score === old.score && recordFc && !oldFc) ||
+      (recordAcc === oldAcc && record.score === old.score && recordFc === oldFc && record.id > old.id)) {
       recordsByChart.set(key, record);
     }
   }
